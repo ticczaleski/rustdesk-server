@@ -1,0 +1,59 @@
+name: Build and Push GHCR (forapi)
+
+on:
+  push:
+    branches:
+      - forapi
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-unknown-linux-musl
+
+      - name: Install cross
+        run: cargo install cross --git https://github.com/cross-rs/cross
+
+      - name: Run tests
+        run: cargo test --lib
+
+      - name: Build musl binaries
+        run: cross build --release --all-features --target=x86_64-unknown-linux-musl
+
+      - name: Prepare docker-classic context
+        run: |
+          cp target/x86_64-unknown-linux-musl/release/hbbs docker-classic/hbbs
+          cp target/x86_64-unknown-linux-musl/release/hbbr docker-classic/hbbr
+          chmod +x docker-classic/hbbs docker-classic/hbbr
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./docker-classic
+          platforms: linux/amd64
+          push: true
+          provenance: false
+          tags: |
+            ghcr.io/${{ github.repository }}:forapi
+            ghcr.io/${{ github.repository }}:latest
+            ghcr.io/${{ github.repository }}:${{ github.sha }}
