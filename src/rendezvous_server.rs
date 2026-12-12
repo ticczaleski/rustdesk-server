@@ -80,12 +80,12 @@ impl Sink {
         if let Ok(mut bytes) = msg.write_to_bytes() {
             match self {
                 // Sink::TcpStream(mut s) => allow_err!(s.send(Bytes::from(bytes)).await),
-                // Sink::Ws(mut s) => allow_err!(s.send(tungstenite::Message::Binary(bytes)).await),
+                // Sink::Ws(mut s) => allow_err!(s.send(tungstenite::Message::Binary(bytes.into())).await),
                 Sink::Wss(s) => {
                     if let Some(key) = s.encrypt.as_mut() {
                         bytes = key.enc(&bytes);
                     }
-                    allow_err!(s.sink.send(tungstenite::Message::Binary(bytes)).await)
+                    allow_err!(s.sink.send(tungstenite::Message::Binary(bytes.into())).await)
                 }
                 Sink::Tss(s) => {
                     if let Some(key) = s.encrypt.as_mut() {
@@ -1535,7 +1535,7 @@ impl RendezvousServer {
                 encrypt: None,
             }));
             while let Ok(Some(Ok(msg))) = timeout(30_000, b.next()).await {
-                if let tungstenite::Message::Binary(bytes) = msg {
+                if let tungstenite::Message::Binary(bytes.into()) = msg {
                     if !self.handle_tcp(&bytes, &mut sink, addr, key, ws).await {
                         break;
                     }
