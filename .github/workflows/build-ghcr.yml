@@ -19,26 +19,19 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Install musl-tools
-        run: sudo apt-get update && sudo apt-get install -y musl-tools
-
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: x86_64-unknown-linux-musl
 
       - name: Run tests
         run: cargo test --lib
 
-      - name: Build musl binaries
-        env:
-          CC_x86_64_unknown_linux_musl: musl-gcc
-        run: cargo build --release --target=x86_64-unknown-linux-musl
+      - name: Build release binaries
+        run: cargo build --release --bins
 
       - name: Prepare docker-classic context
         run: |
-          cp target/x86_64-unknown-linux-musl/release/hbbs docker-classic/hbbs
-          cp target/x86_64-unknown-linux-musl/release/hbbr docker-classic/hbbr
+          cp target/release/hbbs docker-classic/hbbs
+          cp target/release/hbbr docker-classic/hbbr
           chmod +x docker-classic/hbbs docker-classic/hbbr
 
       - name: Log in to GHCR
